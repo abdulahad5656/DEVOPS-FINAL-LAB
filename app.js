@@ -1,11 +1,25 @@
 const express = require('express');
+const client = require('prom-client');
 
 const app = express();
 app.use(express.json());
 
+// Collect default Node.js and process metrics for Prometheus
+client.collectDefaultMetrics();
+
 // GET /health - check if the application is running
 app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok', message: 'Application is running' });
+});
+
+// GET /metrics - expose Prometheus metrics
+app.get('/metrics', async (req, res) => {
+  try {
+    res.set('Content-Type', client.register.contentType);
+    res.end(await client.register.metrics());
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to collect metrics.' });
+  }
 });
 
 // POST /stock - calculate remaining stock (quantity - sold)
